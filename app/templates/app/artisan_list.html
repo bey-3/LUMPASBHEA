@@ -1,0 +1,246 @@
+{% load static %}
+{% block content %}
+
+<style>
+/* --- Minimal Fixed Sidebar + Table Layout --- */
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f3f6fb;
+    margin: 0;
+}
+
+/* Sidebar placeholder for future integration */
+.sidebar {
+    width: 260px;
+    position: fixed;
+    height: 100vh;
+    background: #2d3436;
+    color: white;
+    padding: 20px;
+    z-index: 100;
+}
+
+/* Main container */
+.main-container {
+    margin-left: 260px;
+    padding: 20px;
+    position: relative;
+    z-index: 1;
+}
+
+/* Header */
+header {
+    position: sticky;
+    top: 0;
+    background: white;
+    padding: 10px;
+    z-index: 2;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+/* Card wrapper */
+.container-card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+
+/* Title */
+h1 {
+    margin-bottom: 20px;
+    color: #2d3436;
+}
+
+/* Actions */
+.actions {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.btn-primary, .btn-view, .btn-edit, .btn-delete {
+    padding: 6px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.btn-primary {
+    background: #0984e3;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #0066cc;
+}
+
+.btn-view {
+    background: #6c5ce7;
+    color: white;
+}
+
+.btn-view:hover {
+    background: #5a4bdc;
+}
+
+.btn-edit {
+    background: #fdcb6e;
+    color: black;
+}
+
+.btn-edit:hover {
+    background: #e0b55b;
+}
+
+.btn-delete {
+    background: #d63031;
+    color: white;
+}
+
+.btn-delete:hover {
+    background: #b71c1c;
+}
+
+/* Search */
+.search-form input {
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    width: 200px;
+}
+
+.search-form button {
+    padding: 6px 12px;
+    border: none;
+    background: #00b894;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.search-form button:hover {
+    background: #019875;
+}
+
+/* Table */
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 800px;
+}
+
+th, td {
+    padding: 10px;
+    text-align: center;
+    border-bottom: 1px solid #eee;
+}
+
+th {
+    background: #2d3436;
+    color: white;
+}
+
+tr:hover {
+    background: #f1f2f6;
+}
+
+.thumb {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.empty {
+    text-align: center;
+    padding: 20px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .main-container { margin-left: 0; }
+    .actions { flex-direction: column; align-items: flex-start; }
+    .search-form input { width: 100%; }
+}
+</style>
+
+<div class="main-container">
+    <div class="container-card">
+        <h1>Artisan Records</h1>
+
+        <div class="actions">
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'artisan_create' %}" class="btn-primary">+ New Artisan</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn-primary">Login to create Artisan</a>
+            {% endif %}
+
+            <form method="get" class="search-form">
+                <input type="text" name="q" placeholder="Search Artisans..." value="{{ search_query }}">
+                <button type="submit">Search</button>
+            </form>
+
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>User</th>
+                        <th>Bio</th>
+                        <th>Location</th>
+                        <th>Profile Image</th>
+                        <th>View</th>
+                        <th>Edit</th>
+                        <th>Delete</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for artisan in artisans %}
+                    <tr>
+                        <td>{{ artisan.name }}</td>
+                        <td>{{ artisan.user.username }}</td>
+                        <td>{{ artisan.bio|truncatewords:15|default:"—" }}</td>
+                        <td>{{ artisan.location|default:"—" }}</td>
+                        <td>
+                            {% if artisan.profile_image %}
+                                <img src="{{ artisan.profile_image.url }}" class="thumb">
+                            {% else %}
+                                No Image
+                            {% endif %}
+                        </td>
+                        <td><a href="{% url 'artisan_detail' artisan.pk %}" class="btn-view">View</a></td>
+                        <td><a href="{% url 'artisan_update' artisan.pk %}" class="btn-edit">Edit</a></td>
+                        <td><a href="{% url 'artisan_delete' artisan.pk %}" class="btn-delete" onclick="return confirm('Are you sure?');">Delete</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="empty">No Artisan records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3"><strong>Total Records</strong></td>
+                        <td>{{ total_artisans }}</td>
+                        <td colspan="4"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock content %}
